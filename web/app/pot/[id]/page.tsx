@@ -16,17 +16,27 @@ import { WrapHype } from "@/components/WrapHype";
 
 export default function PotPage() {
   const params = useParams<{ id: string }>();
-  const id = BigInt(params.id ?? "0");
-  const pot = usePot(id);
+  const valid = /^\d{1,12}$/.test(params.id ?? "");
+  const id = valid ? BigInt(params.id) : 0n;
+  const pot = usePot(id, valid);
   const p = pot.data;
   const { meta } = useTokenMeta(p?.assets);
   const assets = useMontraAssets();
 
+  if (!valid)
+    return (
+      <div className="page">
+        <p className="warnbox">“{params.id}” is not a pot number. <Link href="/">See all pots</Link>.</p>
+      </div>
+    );
   if (pot.isLoading) return <div className="page"><p className="muted">Loading pot…</p></div>;
   if (pot.error || !p)
     return (
       <div className="page">
-        <p className="warnbox">Pot #{params.id} could not be read. {pot.error?.message.split("\n")[0]}</p>
+        <p className="warnbox" data-testid="pot-error">
+          {pot.error?.message.includes("UnknownPot") ? `There is no pot #${params.id} yet.` : `Pot #${params.id} could not be read. ${pot.error?.message.split("\n")[0] ?? ""}`}{" "}
+          <Link href="/">See all pots</Link>.
+        </p>
       </div>
     );
 
@@ -67,7 +77,7 @@ export default function PotPage() {
 
       <section className="card">
         <h2>The recipe</h2>
-        <table className="legs" data-testid="recipe">
+        <div className="scroll-x"><table className="legs" data-testid="recipe">
           <thead>
             <tr>
               <th>Dish (token)</th>
@@ -114,7 +124,7 @@ export default function PotPage() {
               );
             })}
           </tbody>
-        </table>
+        </table></div>
         <div className={`fairbox ${fair.ok ? "ok" : "warn"}`} data-testid="fairness">
           {fair.ok ? (
             <>
@@ -353,7 +363,7 @@ function Contributors({ id, meta }: { id: bigint; meta: TokenMeta[] }) {
   return (
     <section className="card">
       <h2>Who brought what</h2>
-      <table className="legs" data-testid="contributors">
+      <div className="scroll-x"><table className="legs" data-testid="contributors">
         <tbody>
           {rows.map(({ u, amounts }) => (
             <tr key={u}>
@@ -366,7 +376,7 @@ function Contributors({ id, meta }: { id: bigint; meta: TokenMeta[] }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </section>
   );
 }

@@ -20,7 +20,15 @@ export function tryParseUnits(s: string, decimals: number): bigint | null {
 }
 
 export const fmtUsd = (n: number | null | undefined) =>
-  n == null ? "–" : n >= 1 ? `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : `$${n.toPrecision(3)}`;
+  n == null
+    ? "–"
+    : n >= 1
+      ? `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
+      : n >= 0.01
+        ? `$${n.toPrecision(3)}`
+        : n > 0
+          ? "<$0.01"
+          : "$0";
 export const fmtPct = (bps: number | null | undefined) => (bps == null ? "–" : `${(bps / 100).toFixed(2)}%`);
 export const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 

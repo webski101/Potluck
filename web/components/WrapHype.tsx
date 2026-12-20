@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { useAccount, useBalance } from "wagmi";
+import { useAccount, useBalance, useReadContract } from "wagmi";
+import { erc20Abi } from "viem";
 import { WHYPE } from "@/lib/chain";
 import { whypeAbi } from "@/lib/abis";
 import { fmtUnits, tryParseUnits } from "@/lib/format";
@@ -11,7 +12,7 @@ import { TxStatus } from "./ui";
 export function WrapHype() {
   const { address } = useAccount();
   const hype = useBalance({ address, query: { enabled: !!address } });
-  const whype = useBalance({ address, token: WHYPE, query: { enabled: !!address } } as never);
+  const whype = useReadContract({ address: WHYPE, abi: erc20Abi, functionName: "balanceOf", args: [address!], query: { enabled: !!address } });
   const [amt, setAmt] = useState("");
   const { state, send } = useTx();
   const v = tryParseUnits(amt, 18);
@@ -19,7 +20,7 @@ export function WrapHype() {
     <div className="wrap-hype">
       <div className="small muted">
         Wrap HYPE → WHYPE · you hold {fmtUnits(hype.data?.value, 18, 4)} HYPE,{" "}
-        {fmtUnits((whype.data as { value?: bigint } | undefined)?.value, 18, 4)} WHYPE
+        {fmtUnits(whype.data, 18, 4)} WHYPE
       </div>
       <div className="row">
         <input placeholder="HYPE to wrap" value={amt} onChange={(e) => setAmt(e.target.value)} data-testid="wrap-amount" />

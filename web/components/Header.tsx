@@ -33,26 +33,44 @@ export function Header() {
 
 function Connect() {
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const [hasWallet, setHasWallet] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+    setHasWallet(typeof window !== "undefined" && !!(window as unknown as { ethereum?: unknown }).ethereum);
+  }, []);
   const { address, chainId, isConnected } = useAccount();
-  const { connect, connectors, isPending } = useConnect();
+  const { connect, connectors, isPending, error: connectError } = useConnect();
   const { disconnect } = useDisconnect();
-  const { switchChain } = useSwitchChain();
+  const { switchChain, error: switchError, isPending: switching } = useSwitchChain();
   if (!mounted) return <div className="connect" />;
-  if (!isConnected)
+  if (!isConnected) {
+    if (!hasWallet)
+      return (
+        <div className="connect">
+          <a className="btn ghost" href="https://metamask.io/download/" target="_blank" rel="noreferrer" data-testid="no-wallet">
+            No wallet found · get one ↗
+          </a>
+        </div>
+      );
     return (
       <div className="connect">
-        <button className="btn" disabled={isPending || !connectors[0]} onClick={() => connect({ connector: connectors[0], chainId: elysium.id })}>
-          {connectors[0] ? "Connect wallet" : "No wallet found"}
+        {/* connect first, on whatever chain the wallet is on; the switch is offered after */}
+        <button className="btn" disabled={isPending || !connectors[0]} onClick={() => connect({ connector: connectors[0] })}>
+          {isPending ? "Connecting…" : "Connect wallet"}
         </button>
+        {connectError && <span className="small bad" data-testid="connect-error">{connectError.message.split("\n")[0]}</span>}
       </div>
     );
+  }
   return (
     <div className="connect">
       {chainId !== elysium.id ? (
-        <button className="btn warn" onClick={() => switchChain({ chainId: elysium.id })}>
-          Switch to Elysium
-        </button>
+        <>
+          <button className="btn warn" disabled={switching} onClick={() => switchChain({ chainId: elysium.id })}>
+            Switch to Elysium
+          </button>
+          {switchError && <span className="small bad" data-testid="switch-error">{switchError.message.split("\n")[0]}</span>}
+        </>
       ) : (
         <span className="chip ok">Elysium</span>
       )}

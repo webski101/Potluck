@@ -35,8 +35,8 @@ export function usePotCount() {
   return useReadContract({ address: POTLUCK, abi: potluckAbi, functionName: "potCount", query: { refetchInterval: 8_000 } });
 }
 
-export function usePot(id: bigint) {
-  return useReadContract({ address: POTLUCK, abi: potluckAbi, functionName: "pot", args: [id], query: { refetchInterval: 6_000 } });
+export function usePot(id: bigint, enabled = true) {
+  return useReadContract({ address: POTLUCK, abi: potluckAbi, functionName: "pot", args: [id], query: { enabled, refetchInterval: 6_000, retry: 1 } });
 }
 
 export function usePotsPage(start: bigint, n: bigint, enabled: boolean) {

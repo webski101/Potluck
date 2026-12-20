@@ -20,7 +20,9 @@ contract PotluckForkTest is Test {
     address carol = makeAddr("carol"); // brings wSPYx
 
     function setUp() public {
-        vm.createSelectFork("elysium", FORK_BLOCK);
+        uint256 blk = vm.envOr("FORK_BLOCK", FORK_BLOCK);
+        if (blk == 0) vm.createSelectFork("elysium");
+        else vm.createSelectFork("elysium", blk);
         potluck = new Potluck(factory);
     }
 

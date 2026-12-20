@@ -96,4 +96,16 @@ input.narrow { width: 80px; }
 .errs { color: var(--red); font-size: 13px; margin-top: 0; }
 .five li { margin-bottom: 8px; }
 .diagram { width: 100%; height: auto; background: #fffaf2; border: 1px solid var(--line); border-radius: 14px; margin: 10px 0 20px; }
-@media (max-width: 640px) { .top { gap: 10px; } nav { order: 3; width: 100%; } table.legs { font-size: 13px; } }
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+main, .page, .card { min-width: 0; }
+@media (max-width: 640px) {
+  main { padding: 12px; }
+  .top { gap: 10px; padding: 10px 12px; }
+  .brand .tag { display: none; }
+  nav { order: 3; width: 100%; }
+  table.legs { font-size: 12.5px; }
+  table.legs th, table.legs td { padding: 8px 6px; }
+  .grid, .leg-actions { grid-template-columns: 1fr; }
+  .pot-title { font-size: 24px; }
+  input { max-width: 100%; }
+}

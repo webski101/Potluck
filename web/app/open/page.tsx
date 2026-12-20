@@ -148,7 +148,7 @@ export default function OpenPage() {
               <input type="checkbox" checked={!manualWeights} onChange={(e) => setManualWeights(!e.target.checked)} /> weights from live prices
             </label>
           </div>
-          <table className="legs" data-testid="open-legs">
+          <div className="scroll-x"><table className="legs" data-testid="open-legs">
             <thead>
               <tr><th>Token</th><th>In the first share</th><th>Value</th><th>Weight %</th><th>Value share</th><th>Checks</th></tr>
             </thead>
@@ -177,7 +177,7 @@ export default function OpenPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           <p className="small muted">
             Sum of weights: <b className={weightSum === 10_000 ? "good" : "bad"}>{(weightSum / 100).toFixed(2)}%</b> ·
             Recipe value {fmtUsd(fair.totalUsd)} · weights within ±{TOLERANCE_BPS / 100}% of value shares count as fair.
