@@ -1,0 +1,12 @@
+{
+  "chainId": 99901,
+  "Potluck": "0x8f8613476eC5B6280c08dc96a3b6032DA3ddd980",
+  "deployTx": "0xe58dda20d158dfe917a4162e49969e5bffc6a277a8c478ce6531ef0d0c6ed475",
+  "block": 28716123,
+  "gasUsed": 3071631,
+  "deployer": "0xbBcBbaFAa292cEE0Dd1b6a25220f91E5fb73Dc29",
+  "factory": "0x8263E6DA770ee872c48A57E934Fc633f519205ab",
+  "wrapped": "0xbA876237B0F021A6c6D852d6c26E107997cC5E81",
+  "verified": "https://elysium.kinetiq.xyz/address/0x8f8613476eC5B6280c08dc96a3b6032DA3ddd980",
+  "compiler": "v0.8.26+commit.8a97fa7a, optimizer 800 runs, evm cancun"
+}
