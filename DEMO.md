@@ -1,6 +1,6 @@
 # Potluck on Elysium mainnet: every transaction
 
-Chain: Elysium (99901). Explorer: https://elysium.kinetiq.xyz. App: https://potluck-puce-psi.vercel.app (pot #1: https://potluck-puce-psi.vercel.app/pot/1)
+Chain: Elysium (99901). Explorer: https://elysium.kinetiq.xyz. App: https://potluck-puce-psi.vercel.app (pot #1: https://potluck-puce-psi.vercel.app/pot/1, pot #2: https://potluck-puce-psi.vercel.app/pot/2)
 
 ## 1. Deploy and verify
 
@@ -96,3 +96,26 @@ Where the money went (deployer 0.03427 → 0.00924 HYPE, so 0.02504 HYPE left it
 - ≈ 0.0006 HYPE went to pool fees and slippage on the MEGACAP zap.
 
 Reproduce with `script/Demo.s.sol` (forge broadcast record committed under `broadcast/Demo.s.sol/99901/`).
+
+## 4. Public pot #2: open for anyone
+
+“Holiday Potluck #2” (POTLUCK2) is the pot the community post ([POST.md](POST.md)) invites people to:
+https://potluck-puce-psi.vercel.app/pot/2. It has the same recipe as pot #1, with weights from Montra's live prices at
+opening, and it is open until **1 Jan 2027 00:00 UTC**. Once every leg is full, anyone can cook it. If it isn't full
+by the deadline, everyone takes back what they brought.
+
+The organizer half-filled the WHYPE leg, so the pot doesn't start empty and the easiest leg still has room for
+newcomers. All four transactions are in block 28,741,170, sent by `script/Pot2.s.sol` after a dry run.
+
+| # | From | Step | Transaction | Gas |
+|---|---|---|---|---|
+| 1 | Organizer | Open pot #2 “Holiday Potluck #2” (POTLUCK2): wNVDAx 0.0021 · wSPYx 0.0005 · wQQQx 0.00044 · WHYPE 0.005, weights 2307/2814/2297/2582 bps, deadline 1 Jan 2027 00:00 UTC | [`0x4db07daf…266db2`](https://elysium.kinetiq.xyz/tx/0x4db07daf8c93571c1b0c18ee9c37342544ffdba0ab4c245d107f88fe91266db2) | 518,812 |
+| 2 | Organizer | Wrap 0.0025 HYPE → WHYPE | [`0x0721efad…126717`](https://elysium.kinetiq.xyz/tx/0x0721efadf0f2552a2b0c81873524f4a211d2b2d3a30fdb0589b6d45611126717) | 57,647 |
+| 3 | Organizer | Approve Potluck for 0.0025 WHYPE | [`0xc1f8368f…9f2382`](https://elysium.kinetiq.xyz/tx/0xc1f8368f73df87d7c60e4e1cc75b85fed3f0b159ca02983e48bb111cdf9f2382) | 53,425 |
+| 4 | Organizer | Bring 0.0025 WHYPE to leg 3 (WHYPE is now 50% full) | [`0x4fbb637f…97585d`](https://elysium.kinetiq.xyz/tx/0x4fbb637f3aef769164548e76a51bc18e35854c6c2952666bac9c63f27a97585d) | 240,263 |
+
+Total: 4 transactions, 870,147 gas at 0.5 gwei, 0.00044 HYPE (≈ $0.03). The deployer went from 0.00924 to 0.00630
+HYPE. The 0.0025 HYPE seed is not spent: it becomes shares if the pot cooks, or comes back as a refund after the
+deadline.
+
+Reproduce with `script/Pot2.s.sol` (forge broadcast record committed under `broadcast/Pot2.s.sol/99901/`).
