@@ -16,7 +16,7 @@
 
 1. App: https://potluck-puce-psi.vercel.app
 2. Repo: https://github.com/webski101/potluck
-3. Demo video (86 s): https://github.com/webski101/potluck/raw/claude/upbeat-davinci-hmu7gc/demo/potluck-demo.mp4 (shot list in [VIDEO.md](VIDEO.md))
+3. Demo video (86 s): https://potluck-puce-psi.vercel.app/potluck-demo.mp4 (shot list in [VIDEO.md](VIDEO.md))
 4. On-chain proof: https://github.com/webski101/potluck/blob/claude/upbeat-davinci-hmu7gc/DEMO.md
 
 **Contract:** Potluck at `0x8f8613476eC5B6280c08dc96a3b6032DA3ddd980` on Elysium (99901), verified:

@@ -25,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 shown come from Montra&apos;s API.
               </span>
               <span className="row" style={{ gap: 16 }}>
+                <a href="/potluck-demo.mp4" target="_blank" rel="noreferrer">Demo video ↗</a>
                 <a href={addrUrl(POTLUCK)} target="_blank" rel="noreferrer">Contract ↗</a>
                 <a href="https://composites.montramarkets.xyz" target="_blank" rel="noreferrer">Montra ↗</a>
                 <a href="https://github.com/webski101/potluck" target="_blank" rel="noreferrer">GitHub ↗</a>

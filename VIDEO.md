@@ -1,6 +1,6 @@
 # Demo video (86 s)
 
-**[demo/potluck-demo.mp4](demo/potluck-demo.mp4)**: 1920×1080, 30 fps, H.264 + AAC, voice-over and burned-in subtitles.
+**[Watch it](https://potluck-puce-psi.vercel.app/potluck-demo.mp4)** ([`web/public/potluck-demo.mp4`](web/public/potluck-demo.mp4)): 1920×1080, 30 fps, H.264 + AAC, voice-over and burned-in subtitles.
 
 Every shot is the real app, driven by a script, not a mock-up:
 
@@ -34,6 +34,6 @@ Everything is in [`demo/`](demo):
    `kokoro-v1.0.int8.onnx` and `voices-v1.0.bin` from that repo's `model-files-v1.0` release.
 3. `node demo/record.mjs <voDir> <recDir>` drives Chromium through each scene and records frames from its screencast.
    Each scene is held for its voice-over, plus a 0.35 s lead and a 0.6 s tail.
-4. `python3 demo/render.py <voDir> <recDir> demo/narration.json demo/potluck-demo.mp4` cuts the film. It speeds up any
+4. `python3 demo/render.py <voDir> <recDir> demo/narration.json web/public/potluck-demo.mp4` cuts the film. It speeds up any
    segment that ran long (at most 1.3×, on the typing in *Open*), adds the fades, subtitles and chips, and mixes the
    voice over a quiet pad that ducks under it. The mix is loudness-normalised to −16 LUFS.
