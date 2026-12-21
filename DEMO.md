@@ -1,6 +1,6 @@
 # Potluck on Elysium mainnet: every transaction
 
-Chain: Elysium (99901). Explorer: https://elysium.kinetiq.xyz
+Chain: Elysium (99901). Explorer: https://elysium.kinetiq.xyz. App: https://potluck-puce-psi.vercel.app (pot #1: https://potluck-puce-psi.vercel.app/pot/1)
 
 ## 1. Deploy and verify
 
