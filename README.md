@@ -18,8 +18,9 @@ shares among the people who brought them.
 ## 1. The problem: composites are made alone and held alone
 
 A Montra composite is a token that *is* a basket. One share is a fixed bundle of underlying tokens, minted and redeemed
-in kind. But today a composite can only be born the way a single wallet can afford it. The creator must already hold
-**every** leg of the recipe, and they end up holding the whole first share.
+in kind. Today every composite is born from a single wallet. That wallet either already holds every leg, or uses
+Montra's zap to *buy* the missing legs with HYPE, paying pool fees and slippage on each one. Either way, one person
+funds the whole first share and ends up holding all of it.
 
 Here is what the chain shows (Montra API, every composite, holder lists at Elysium block 28,720,681):
 
@@ -33,7 +34,19 @@ Here, a holder is any wallet in Montra's holder list other than the creator, a p
 
 So 93% of community composites never reached a second wallet, and most no longer reach even the first. A composite
 is a natively shared object: anyone can mint more and anyone can redeem. Yet in practice each one is a solo creation
-with no audience. The obstacle is the first step. To create a composite you need every ingredient at once.
+with no audience.
+
+Potluck changes who a composite is made *by*. Two groups are left out today:
+
+- **People who already hold a token and don't want to sell it.** Someone holding wNVDAx and someone holding WHYPE can
+  only share a basket today if one of them sells to the other or both swap into the legs they lack. In a pot, each
+  brings what they hold, nothing is swapped, and both leave owning the basket.
+- **Communities that want to build one together.** A pot gives a group a shared recipe, a deadline and a moment (the
+  cook). It starts life with as many holders as contributors: pot #1 was born with 4. Compare 38 of the 41 community
+  composites, which never reached one outside holder.
+
+To be clear about the limits: Potluck doesn't unlock a composite nobody could make. A single wallet with enough HYPE
+can always zap into one. What it unlocks is making one *together*, in kind, with no trade and no custodian.
 
 > **Note on the brief's numbers.** The track brief mentions 41 composites. When I started, the factory had 43. At the
 > time of writing it has 47, of which 2 are Potluck's own pots. 47 − 4 Montra − 2 Potluck = the 41 community composites
