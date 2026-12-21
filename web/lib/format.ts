@@ -23,7 +23,7 @@ export const fmtUsd = (n: number | null | undefined) =>
   n == null
     ? "–"
     : n >= 1
-      ? `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
+      ? `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
       : n >= 0.01
         ? `$${n.toPrecision(3)}`
         : n > 0

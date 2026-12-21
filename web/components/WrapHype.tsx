@@ -18,14 +18,17 @@ export function WrapHype() {
   const v = tryParseUnits(amt, 18);
   return (
     <div className="wrap-hype">
-      <div className="small muted">
-        Wrap HYPE → WHYPE · you hold {fmtUnits(hype.data?.value, 18, 4)} HYPE,{" "}
-        {fmtUnits(whype.data, 18, 4)} WHYPE
+      <div className="row between">
+        <b className="small">Wrap HYPE → WHYPE</b>
+        <span className="xs dim">1 : 1</span>
       </div>
-      <div className="row">
-        <input placeholder="HYPE to wrap" value={amt} onChange={(e) => setAmt(e.target.value)} data-testid="wrap-amount" />
+      <div className="xs muted mono">
+        you hold {fmtUnits(hype.data?.value, 18, 4)} HYPE, {fmtUnits(whype.data, 18, 4)} WHYPE
+      </div>
+      <div className="row tight" style={{ flexWrap: "nowrap" }}>
+        <input className="num" placeholder="HYPE to wrap" value={amt} onChange={(e) => setAmt(e.target.value)} data-testid="wrap-amount" />
         <button
-          className="btn small"
+          className="btn small ghost"
           disabled={!v || state.status === "signing" || state.status === "pending"}
           onClick={() => send({ address: WHYPE, abi: whypeAbi, functionName: "deposit", value: v! })}
         >

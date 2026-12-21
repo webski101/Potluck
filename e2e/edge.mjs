@@ -134,7 +134,13 @@ await check("claim-leg pot: MONTRA flagged, KNTQ auto-added, opened via UI", asy
   const p = await page("organizer");
   await p.goto(`${APP}/open`); await connect(p);
   const tok = (s) => p.locator(".token").filter({ has: p.locator("b", { hasText: new RegExp(`^${s}$`) }) });
-  if (!(await tok("MONTRA").isDisabled())) throw new Error("untrusted MONTRA should start greyed out");
+  // Whatever Montra currently marks untrusted must start greyed out (MONTRA itself was untrusted until Montra began
+  // trusting its launch price, so read the flag from the API rather than assuming it).
+  const list = (await (await p.request.get(`${APP}/api/montra/composites/assets`)).json()).assets;
+  await tok("MONTRA").waitFor(T);
+  const untrusted = list.find((a) => !a.trusted && !a.blocked && a.kind !== "composite");
+  if (untrusted && !(await tok(untrusted.symbol).first().isDisabled())) throw new Error(`untrusted ${untrusted.symbol} should start greyed out`);
+  if (list.find((a) => a.symbol === "MONTRA")?.trusted === false && !(await tok("MONTRA").isDisabled())) throw new Error("untrusted MONTRA should start greyed out");
   await p.getByText("include untrusted (launch) tokens").click();
   await tok("MONTRA").click();
   await p.getByTestId("open-amount-MONTRA").fill("50");
@@ -149,7 +155,8 @@ await check("claim-leg pot: MONTRA flagged, KNTQ auto-added, opened via UI", asy
   await p.waitForURL(/\/pot\/\d+$/, T);
   claimPot = p.url();
   await p.getByText("claim leg").first().waitFor(T);
-  await p.getByText("launch token: priced from its pool (untrusted)").waitFor(T);
+  if (list.find((a) => a.symbol === "MONTRA")?.trusted === false)
+    await p.getByText("launch token: priced from its pool (untrusted)").waitFor(T);
 });
 
 await check("claim-leg pot: over-target input is refused, then fill, cook, claim via UI", async () => {

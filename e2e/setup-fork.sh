@@ -23,6 +23,8 @@ fi
 cast chain-id --rpc-url $RPC
 
 OUT=$(forge script script/Deploy.s.sol --rpc-url $RPC --private-key $K0 --broadcast 2>&1)
+# The fork has Elysium's chain id, so forge just overwrote the committed mainnet broadcast record: put it back.
+git checkout -q -- broadcast/Deploy.s.sol/99901 2>/dev/null || true
 POTLUCK=$(echo "$OUT" | grep -oE "Potluck deployed at 0x[0-9a-fA-F]{40}" | awk '{print $4}')
 
 # Alice wraps HYPE; Bob and Carol receive stock tokens from the pool manager (impersonated)

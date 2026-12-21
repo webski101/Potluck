@@ -10,8 +10,9 @@ import { fairness, TOLERANCE_BPS } from "@/lib/fairness";
 import { fmtPct, fmtUnits, fmtUsd, short, timeLeft, tryParseUnits } from "@/lib/format";
 import { useMontraAssets, usePot, useTokenMeta, type TokenMeta } from "@/lib/hooks";
 import { priceOf } from "@/lib/montra";
+import { fillPct } from "@/lib/potmath";
 import { useTx } from "@/lib/tx";
-import { Badge, FillBar, NeedsWallet, TxStatus } from "@/components/ui";
+import { AllocBar, Avatar, Badge, FillBar, Icon, NeedsWallet, TokenIcon, TokenStack, TxStatus } from "@/components/ui";
 import { WrapHype } from "@/components/WrapHype";
 
 export default function PotPage() {
@@ -29,7 +30,14 @@ export default function PotPage() {
         <p className="warnbox">“{params.id}” is not a pot number. <Link href="/">See all pots</Link>.</p>
       </div>
     );
-  if (pot.isLoading) return <div className="page"><p className="muted">Loading pot…</p></div>;
+  if (pot.isLoading)
+    return (
+      <div className="page">
+        <div className="skel" style={{ width: 120 }} />
+        <div className="skel" style={{ width: 360, height: 34 }} />
+        <div className="stats mini">{[0, 1, 2, 3].map((k) => <div className="stat" key={k}><div className="skel" style={{ width: "60%" }} /><div className="skel" style={{ height: 20 }} /></div>)}</div>
+      </div>
+    );
   if (pot.error || !p)
     return (
       <div className="page">
@@ -50,110 +58,160 @@ export default function PotPage() {
     claims: (p.claimMask >> BigInt(i)) & 1n,
   }));
   const fair = fairness(legs.map((l) => ({ target: l.target, decimals: l.meta.decimals, weightBps: l.weightBps, price: l.price })));
+  const pct = fillPct(p);
+  const deadline = new Date(Number(p.deadline) * 1000);
 
   return (
     <div className="page">
-      <div className="row between">
-        <div>
-          <div className="muted small">
-            <Link href="/">Pots</Link> / #{id.toString()}
-          </div>
-          <h1 className="pot-title">
-            {p.name} <span className="muted">${p.symbol}</span>
-          </h1>
-          <div className="muted small">
-            Organised by <a href={addrUrl(p.organizer)} target="_blank" rel="noreferrer">{short(p.organizer)}</a> ·{" "}
-            {p.contributors.toString()} contributor{p.contributors === 1n ? "" : "s"} ·{" "}
-            {p.status === 2
-              ? "cooked"
-              : `deadline ${new Date(Number(p.deadline) * 1000).toUTCString()} (${p.status === 3 ? "passed" : timeLeft(Number(p.deadline))})`}
-          </div>
-        </div>
-        <Badge status={p.status} />
+      <div className="crumbs">
+        <Link href="/">Pots</Link> <span>/</span> <span className="mono">#{id.toString()}</span>
       </div>
-      <p className="small muted">
-        Names are not unique: anyone can call a composite anything. Check the token addresses below, not the name.
-      </p>
 
-      <section className="card">
-        <h2>The recipe</h2>
-        <div className="scroll-x"><table className="legs" data-testid="recipe">
-          <thead>
-            <tr>
-              <th>Dish (token)</th>
-              <th>Filled / target</th>
-              <th>Split weight</th>
-              <th title="This leg's share of the recipe's value at Montra's prices">Value share</th>
-              <th>Δ</th>
-              <th>Checks</th>
-            </tr>
-          </thead>
-          <tbody>
-            {legs.map((l, i) => {
-              const f = fair.legs[i];
-              return (
-                <tr key={l.address} className={f.flags.length ? "flagged" : ""}>
-                  <td>
-                    <b>{l.meta.symbol}</b>
-                    {l.claims === 1n && <span className="chip small">claim leg</span>}
-                    <div className="small">
-                      <a href={addrUrl(l.address)} target="_blank" rel="noreferrer">{short(l.address)}</a>
-                    </div>
-                  </td>
-                  <td style={{ minWidth: 200 }}>
-                    <FillBar
-                      filled={l.filled}
-                      target={l.target}
-                      label={
-                        <span className="small">
-                          {fmtUnits(l.filled, l.meta.decimals)} / {fmtUnits(l.target, l.meta.decimals)}
-                        </span>
-                      }
-                    />
-                  </td>
-                  <td>{fmtPct(l.weightBps)}</td>
-                  <td>
-                    {fmtPct(f.valueBps)}
-                    <div className="small muted">{fmtUsd(f.usd)}</div>
-                  </td>
-                  <td className={f.deltaBps != null && Math.abs(f.deltaBps) > TOLERANCE_BPS ? "bad" : ""}>
-                    {f.deltaBps == null ? "–" : `${f.deltaBps > 0 ? "+" : ""}${(f.deltaBps / 100).toFixed(2)}`}
-                  </td>
-                  <td className="small">{f.flags.length ? f.flags.map((x) => <div key={x} className="bad">⚠ {x}</div>) : <span className="good">✓</span>}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table></div>
-        <div className={`fairbox ${fair.ok ? "ok" : "warn"}`} data-testid="fairness">
-          {fair.ok ? (
-            <>
-              ✓ <b>Fair at today&apos;s prices.</b> Every leg&apos;s value share is within ±{TOLERANCE_BPS / 100}% of its
-              weight, and every price is trusted and fresh.
-            </>
-          ) : fair.complete ? (
-            <>
-              ⚠ <b>Check the weights.</b> At Montra&apos;s prices, at least one leg&apos;s value share differs from its
-              weight by more than ±{TOLERANCE_BPS / 100}%, or a price is not trusted. Joining is consent to the
-              organiser&apos;s weights.
-            </>
-          ) : (
-            <>
-              ⚠ <b>Not every leg has a price.</b> The fairness check cannot be completed; judge the weights yourself.
-            </>
-          )}
-          {fair.totalUsd != null && <> Recipe value: <b>{fmtUsd(fair.totalUsd)}</b> for the first share.</>}
-          {assets.isError && <> (Montra prices unavailable right now.)</>}
+      <div className="pothead">
+        <div className="ttl">
+          <TokenStack tokens={legs.map((l) => ({ symbol: l.meta.symbol, address: l.address }))} size={40} max={4} />
+          <div style={{ minWidth: 0 }}>
+            <h1>
+              {p.name} <span className="sym">${p.symbol}</span>
+            </h1>
+            <div className="meta">
+              <Badge status={p.status} />
+              <span className="pill mono">Pot #{id.toString()}</span>
+              <a className="pill" href={addrUrl(p.organizer)} target="_blank" rel="noreferrer">
+                <Avatar address={p.organizer} size={14} /> Organised by <span className="mono">{short(p.organizer)}</span>
+              </a>
+              {p.status === 2 && (
+                <a className="pill ember" href={compositeUrl(p.composite)} target="_blank" rel="noreferrer">
+                  Composite <span className="mono">{short(p.composite)}</span> {Icon.ext}
+                </a>
+              )}
+            </div>
+          </div>
         </div>
-      </section>
+      </div>
 
-      {p.status === 2 ? (
-        <Cooked id={id} composite={p.composite as Address} meta={meta} sharesReceived={p.sharesReceived} sharesClaimed={p.sharesClaimed} />
-      ) : (
-        <Actions id={id} status={p.status} legs={legs} />
-      )}
+      <div className="stats mini">
+        <div className="stat">
+          <span className="k">Recipe value</span>
+          <span className="v">{fmtUsd(fair.totalUsd)}</span>
+          <span className="s">first share, at Montra prices</span>
+        </div>
+        <div className="stat">
+          <span className="k">Filled</span>
+          <span className="v">{pct.toFixed(pct >= 100 ? 0 : 1)}%</span>
+          <span className="s">{legs.filter((l) => l.filled >= l.target).length} of {legs.length} legs full</span>
+        </div>
+        <div className="stat">
+          <span className="k">Contributors</span>
+          <span className="v">{p.contributors.toString()}</span>
+          <span className="s">contributor{p.contributors === 1n ? "" : "s"} at the table</span>
+        </div>
+        <div className="stat">
+          <span className="k">{p.status === 2 ? "Status" : "Deadline"}</span>
+          <span className="v">{p.status === 2 ? "Cooked" : p.status === 3 ? "Passed" : timeLeft(Number(p.deadline)).replace(" left", "")}</span>
+          <span className="s">{p.status === 2 ? "claim any time" : deadline.toUTCString().replace(" GMT", " UTC").slice(5)}</span>
+        </div>
+      </div>
 
-      <Contributors id={id} meta={meta} />
+      <div className="potgrid">
+        <div className="col" style={{ gap: 20 }}>
+          <section className="card flush">
+            <div className="card-h">
+              <h2>Recipe</h2>
+              <span className="xs dim">Names aren&apos;t unique on Montra. Check the addresses.</span>
+            </div>
+            <div style={{ padding: "16px 20px 4px" }}>
+              <AllocBar legs={legs.map((l) => ({ symbol: l.meta.symbol, address: l.address, bps: l.weightBps }))} />
+            </div>
+            <div className="scroll-x">
+              <table className="tbl legs-tbl" data-testid="recipe">
+                <thead>
+                  <tr>
+                    <th>Token</th>
+                    <th style={{ minWidth: 180 }}>Filled / target</th>
+                    <th className="r">Weight</th>
+                    <th className="r" title="This leg's share of the recipe's value at Montra's prices">Value share</th>
+                    <th className="r">Δ</th>
+                    <th>Check</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {legs.map((l, i) => {
+                    const f = fair.legs[i];
+                    return (
+                      <tr key={l.address} className={f.flags.length ? "flagged" : ""}>
+                        <td>
+                          <span className="tokname">
+                            <TokenIcon symbol={l.meta.symbol} address={l.address} size={28} />
+                            <span className="col" style={{ gap: 0 }}>
+                              <span>
+                                <b>{l.meta.symbol}</b>
+                                {l.claims === 1n && <span className="chip small">claim leg</span>}
+                              </span>
+                              <a className="xs dim mono" href={addrUrl(l.address)} target="_blank" rel="noreferrer">{short(l.address)}</a>
+                            </span>
+                          </span>
+                        </td>
+                        <td>
+                          <FillBar
+                            filled={l.filled}
+                            target={l.target}
+                            label={<span className="mono xs muted">{fmtUnits(l.filled, l.meta.decimals)} / {fmtUnits(l.target, l.meta.decimals)}</span>}
+                          />
+                        </td>
+                        <td className="r num">{fmtPct(l.weightBps)}</td>
+                        <td className="r">
+                          <span className="num">{fmtPct(f.valueBps)}</span>
+                          <div className="xs dim mono">{fmtUsd(f.usd)}</div>
+                        </td>
+                        <td className={`r num ${f.deltaBps != null && Math.abs(f.deltaBps) > TOLERANCE_BPS ? "bad" : "muted"}`}>
+                          {f.deltaBps == null ? "–" : `${f.deltaBps > 0 ? "+" : ""}${(f.deltaBps / 100).toFixed(2)}`}
+                        </td>
+                        <td>
+                          {f.flags.length ? f.flags.map((x) => <div key={x} className="flag">{Icon.warn} {x}</div>) : <span className="good">{Icon.check}</span>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className={`fairbox ${fair.ok ? "ok" : "warn"}`} data-testid="fairness">
+              <span style={{ paddingTop: 2 }}>{fair.ok ? Icon.check : Icon.warn}</span>
+              <div>
+                {fair.ok ? (
+                  <>
+                    <b>Fair at today&apos;s prices.</b> Every leg&apos;s value share is within ±{TOLERANCE_BPS / 100}% of its
+                    weight, and every price is trusted and fresh.
+                  </>
+                ) : fair.complete ? (
+                  <>
+                    <b>Check the weights.</b> At Montra&apos;s prices, at least one leg&apos;s value share differs from its
+                    weight by more than ±{TOLERANCE_BPS / 100}%, or a price is not trusted. Joining is consent to the
+                    organiser&apos;s weights.
+                  </>
+                ) : (
+                  <>
+                    <b>Not every leg has a price.</b> The fairness check cannot be completed; judge the weights yourself.
+                  </>
+                )}
+                {fair.totalUsd != null && <> Recipe value: <b>{fmtUsd(fair.totalUsd)}</b> for the first share.</>}
+                {assets.isError && <> (Montra prices unavailable right now.)</>}
+              </div>
+            </div>
+          </section>
+
+          <Contributors id={id} meta={meta} />
+        </div>
+
+        <aside className="side">
+          {p.status === 2 ? (
+            <Cooked id={id} composite={p.composite as Address} meta={meta} sharesReceived={p.sharesReceived} sharesClaimed={p.sharesClaimed} />
+          ) : (
+            <Actions id={id} status={p.status} legs={legs} />
+          )}
+        </aside>
+      </div>
     </div>
   );
 }
@@ -186,51 +244,57 @@ function Actions({ id, status, legs }: { id: bigint; status: number; legs: Leg[]
   const hasAny = mine.some((x) => x > 0n);
 
   return (
-    <section className="card">
-      <h2>Your place at the table</h2>
-      <NeedsWallet>
-        {status === 1 && (
-          <div className="cookbox">
-            <p>
-              <b>Every dish is in.</b> Anyone can cook: Potluck seeds a new composite through Montra&apos;s factory and
-              holds its first share for the contributors to claim.
-            </p>
-            <button className="btn big" data-testid="cook" disabled={cookTx.state.status === "signing" || cookTx.state.status === "pending"}
-              onClick={() => cookTx.send({ address: POTLUCK, abi: potluckAbi, functionName: "cook", args: [id] })}>
-              🍳 Cook the pot
-            </button>
-            <TxStatus s={cookTx.state} />
-          </div>
-        )}
-        {status === 3 && (
-          <div className="cookbox">
-            <p>The deadline passed before every dish was in. Take back exactly what you brought.</p>
-            <button className="btn" data-testid="refund" disabled={!hasAny}
-              onClick={() => refundTx.send({ address: POTLUCK, abi: potluckAbi, functionName: "refund", args: [id] })}>
-              Refund my tokens
-            </button>
-            <TxStatus s={refundTx.state} />
-          </div>
-        )}
-        {hasAny && projected != null && (
-          <p>
-            If cooked now, you would receive <b>{fmtUnits(projected, 18, 6)}</b> of the {fmtUnits(FIRST_SHARES, 18, 3)} first
-            shares ({((Number(projected) / Number(FIRST_SHARES)) * 100).toFixed(2)}%).
-          </p>
-        )}
-        <div className="leg-actions">
+    <section className="card flush act">
+      <div className="card-h">
+        <h2>{status === 3 ? "Refund" : status === 1 ? "Cook" : "Bring a dish"}</h2>
+        <Badge status={status} />
+      </div>
+      <div className="act-body">
+        <NeedsWallet>
+          {status === 1 && (
+            <div className="cookbox">
+              <div>
+                <b>Every dish is in.</b>
+                <p className="small muted" style={{ marginTop: 4 }}>
+                  Anyone can cook. Potluck seeds a new composite through Montra&apos;s factory and holds its first share for
+                  the contributors to claim.
+                </p>
+              </div>
+              <button className="btn big block glow" data-testid="cook" disabled={cookTx.state.status === "signing" || cookTx.state.status === "pending"}
+                onClick={() => cookTx.send({ address: POTLUCK, abi: potluckAbi, functionName: "cook", args: [id] })}>
+                {Icon.flame} Cook the pot
+              </button>
+              <TxStatus s={cookTx.state} />
+            </div>
+          )}
+          {status === 3 && (
+            <div className="cookbox red">
+              <p className="small">The deadline passed before every dish was in. Take back exactly what you brought.</p>
+              <button className="btn block" data-testid="refund" disabled={!hasAny}
+                onClick={() => refundTx.send({ address: POTLUCK, abi: potluckAbi, functionName: "refund", args: [id] })}>
+                Refund my tokens
+              </button>
+              <TxStatus s={refundTx.state} />
+            </div>
+          )}
+          {hasAny && projected != null && (
+            <div className="inset position">
+              <div className="kv"><span className="k">Your shares if cooked now</span><span className="v">{fmtUnits(projected, 18, 6)}</span></div>
+              <div className="kv"><span className="k">Your slice</span><span className="v good">{((Number(projected) / Number(FIRST_SHARES)) * 100).toFixed(2)}%</span></div>
+            </div>
+          )}
           {legs.map((l, i) => (
-            <LegAction key={l.address} id={id} i={i} leg={l} open={status <= 1 || status === 3} canContribute={status === 0}
+            <LegAction key={l.address} id={id} i={i} leg={l} canContribute={status === 0}
               mine={mine[i] ?? 0n} balance={bal(i)} allowance={allowance(i)} />
           ))}
-        </div>
-        {legs.some((l) => l.address.toLowerCase() === WHYPE.toLowerCase()) && status === 0 && <WrapHype />}
-      </NeedsWallet>
+          {legs.some((l) => l.address.toLowerCase() === WHYPE.toLowerCase()) && status === 0 && <WrapHype />}
+        </NeedsWallet>
+      </div>
     </section>
   );
 }
 
-function LegAction(props: { id: bigint; i: number; leg: Leg; open: boolean; canContribute: boolean; mine: bigint; balance?: bigint; allowance?: bigint }) {
+function LegAction(props: { id: bigint; i: number; leg: Leg; canContribute: boolean; mine: bigint; balance?: bigint; allowance?: bigint }) {
   const { id, i, leg, mine, balance, allowance, canContribute } = props;
   const [amt, setAmt] = useState("");
   const approve = useTx();
@@ -247,24 +311,30 @@ function LegAction(props: { id: bigint; i: number; leg: Leg; open: boolean; canC
   };
   return (
     <div className="leg-action" data-testid={`leg-${i}`}>
-      <div className="row between">
-        <b>{leg.meta.symbol}</b>
-        <span className="small muted">
-          you hold {fmtUnits(balance, leg.meta.decimals)} · you brought {fmtUnits(mine, leg.meta.decimals)} · still needed{" "}
-          {fmtUnits(remaining, leg.meta.decimals)}
+      <div className="hd">
+        <span className="tokname">
+          <TokenIcon symbol={leg.meta.symbol} address={leg.address} size={22} />
+          <b>{leg.meta.symbol}</b>
         </span>
+        {remaining === 0n ? <span className="pill ok">{Icon.check} full</span> : <span className="pill mono">{fmtUnits(remaining, leg.meta.decimals)} needed</span>}
+      </div>
+      <div className="facts">
+        you hold {fmtUnits(balance, leg.meta.decimals)} · you brought {fmtUnits(mine, leg.meta.decimals)} · still needed{" "}
+        {fmtUnits(remaining, leg.meta.decimals)}
       </div>
       {canContribute && remaining > 0n && (
-        <div className="row">
-          <input value={amt} onChange={(e) => setAmt(e.target.value)} placeholder={`${leg.meta.symbol} amount`} data-testid={`amount-${i}`} />
-          <button className="btn ghost small" onClick={fill}>max</button>
+        <>
+          <div className="amt">
+            <input inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder="0.0" data-testid={`amount-${i}`} aria-label={`${leg.meta.symbol} amount`} />
+            <button className="btn xs ghost" onClick={fill}>max</button>
+          </div>
           {needsApproval ? (
-            <button className="btn small" data-testid={`approve-${i}`} disabled={busy || !v || tooMuch}
+            <button className="btn block" data-testid={`approve-${i}`} disabled={busy || !v || tooMuch}
               onClick={() => approve.send({ address: leg.address, abi: erc20Abi, functionName: "approve", args: [POTLUCK, v!] })}>
-              Approve
+              Approve {leg.meta.symbol}
             </button>
           ) : (
-            <button className="btn small" data-testid={`contribute-${i}`} disabled={busy || !v || v === 0n || tooMuch}
+            <button className="btn block" data-testid={`contribute-${i}`} disabled={busy || !v || v === 0n || tooMuch}
               onClick={async () => {
                 const r = await contribute.send({ address: POTLUCK, abi: potluckAbi, functionName: "contribute", args: [id, BigInt(i), v!] });
                 if (r) setAmt("");
@@ -272,11 +342,11 @@ function LegAction(props: { id: bigint; i: number; leg: Leg; open: boolean; canC
               Bring it
             </button>
           )}
-        </div>
+        </>
       )}
-      {tooMuch && <div className="small bad">More than {v! > remaining ? "the leg still needs" : "you hold"}.</div>}
+      {tooMuch && <div className="xs bad">More than {v! > remaining ? "the leg still needs" : "you hold"}.</div>}
       {mine > 0n && (
-        <button className="btn ghost small" data-testid={`withdraw-${i}`} disabled={busy}
+        <button className="btn quiet small" data-testid={`withdraw-${i}`} disabled={busy}
           onClick={() => withdraw.send({ address: POTLUCK, abi: potluckAbi, functionName: "withdraw", args: [id, BigInt(i), mine] })}>
           Take back my {fmtUnits(mine, leg.meta.decimals)} {leg.meta.symbol}
         </button>
@@ -305,45 +375,60 @@ function Cooked({ id, composite, meta, sharesReceived, sharesClaimed }: { id: bi
   const yours = claimable + (address ? held : 0n);
   const preview = useReadContract({ address: composite, abi: compositeAbi, functionName: "previewRedeem", args: [yours > 0n ? yours : 10n ** 18n] });
   const claim = useTx();
+  const claimedPct = sharesReceived === 0n ? 0 : Number((sharesClaimed * 10_000n) / sharesReceived) / 100;
   return (
-    <section className="card cooked">
-      <h2>🍲 Cooked</h2>
-      <p>
-        This pot is now a Montra composite:{" "}
-        <a href={compositeUrl(composite)} target="_blank" rel="noreferrer" data-testid="composite-link">
-          {short(composite)} on Montra ↗
-        </a>{" "}
-        · <a href={addrUrl(composite)} target="_blank" rel="noreferrer">explorer ↗</a>
-      </p>
-      <p className="small muted">
-        {fmtUnits(sharesReceived, 18, 6)} shares cooked, {fmtUnits(sharesClaimed, 18, 6)} claimed so far. Every holder
-        can redeem in kind at any time on Montra, or trade the share.
-      </p>
-      <NeedsWallet>
-        {claimable > 0n ? (
-          <div className="cookbox">
-            <p>
-              Your slice: <b>{fmtUnits(claimable, 18, 6)}</b> shares.
-            </p>
-            <button className="btn big" data-testid="claim"
-              onClick={() => claim.send({ address: POTLUCK, abi: potluckAbi, functionName: "claim", args: [id] })}>
-              Claim my shares
-            </button>
-            <TxStatus s={claim.state} />
-          </div>
-        ) : (
-          <p className="muted">{claimed ? "You have claimed your shares." : "Nothing for this wallet to claim."}</p>
-        )}
-      </NeedsWallet>
-      <h3>{yours > 0n ? `What your ${fmtUnits(yours, 18, 6)} shares hold` : "What one whole share holds"}</h3>
-      <ul className="holds" data-testid="holds">
-        {(preview.data ?? []).map((amt, i) => (
-          <li key={i}>
-            <b>{fmtUnits(amt, meta[i]?.decimals ?? 18, 8)}</b> {meta[i]?.symbol ?? "?"}
-          </li>
-        ))}
-      </ul>
-      <p className="small muted">Read from the composite&apos;s own previewRedeem at this block.</p>
+    <section className="card flush act">
+      <div className="card-h">
+        <h2>Cooked</h2>
+        <a className="link small row tight" href={compositeUrl(composite)} target="_blank" rel="noreferrer" data-testid="composite-link">
+          {short(composite)} on Montra {Icon.ext}
+        </a>
+      </div>
+      <div className="act-body">
+        <div className="inset position">
+          <div className="kv"><span className="k">Shares cooked</span><span className="v">{fmtUnits(sharesReceived, 18, 6)}</span></div>
+          <div className="kv"><span className="k">Claimed so far</span><span className="v">{fmtUnits(sharesClaimed, 18, 6)} <span className="dim">({claimedPct.toFixed(0)}%)</span></span></div>
+          <div className="kv"><span className="k">Composite</span><a className="v link" href={addrUrl(composite)} target="_blank" rel="noreferrer">{short(composite)} ↗</a></div>
+        </div>
+        <NeedsWallet>
+          {claimable > 0n ? (
+            <div className="cookbox">
+              <span className="xs muted">Your slice</span>
+              <span className="big-num">{fmtUnits(claimable, 18, 6)}</span>
+              <button className="btn big block glow" data-testid="claim"
+                onClick={() => claim.send({ address: POTLUCK, abi: potluckAbi, functionName: "claim", args: [id] })}>
+                Claim my shares
+              </button>
+              <TxStatus s={claim.state} />
+            </div>
+          ) : (
+            <div className={`cookbox ${claimed ? "done" : ""}`} style={{ gap: 4 }}>
+              {claimed && <span className="good row tight">{Icon.check} <b>Claimed</b></span>}
+              <span className="small muted">{claimed ? "You have claimed your shares." : "Nothing for this wallet to claim."}</span>
+            </div>
+          )}
+        </NeedsWallet>
+        <div>
+          <h3 style={{ marginBottom: 6 }}>{yours > 0n ? `What your ${fmtUnits(yours, 18, 6)} shares hold` : "What one whole share holds"}</h3>
+          <ul className="holds" data-testid="holds">
+            {(preview.data ?? []).map((amt, i) => (
+              <li key={i}>
+                <span className="tokname">
+                  {meta[i] && <TokenIcon symbol={meta[i].symbol} address={meta[i].address} size={20} />}
+                  {meta[i]?.symbol ?? "?"}
+                </span>
+                <b>{fmtUnits(amt, meta[i]?.decimals ?? 18, 8)}</b>
+              </li>
+            ))}
+          </ul>
+          <p className="xs dim" style={{ marginTop: 8 }}>
+            Read from the composite&apos;s own previewRedeem at this block. Redeem in kind or trade it any time on Montra.
+          </p>
+        </div>
+        <a className="btn ghost block" href={compositeUrl(composite)} target="_blank" rel="noreferrer">
+          Open on Montra {Icon.ext}
+        </a>
+      </div>
     </section>
   );
 }
@@ -361,22 +446,42 @@ function Contributors({ id, meta }: { id: bigint; meta: TokenMeta[] }) {
   );
   if (list.length === 0) return null;
   return (
-    <section className="card">
-      <h2>Who brought what</h2>
-      <div className="scroll-x"><table className="legs" data-testid="contributors">
-        <tbody>
-          {rows.map(({ u, amounts }) => (
-            <tr key={u}>
-              <td><a href={addrUrl(u)} target="_blank" rel="noreferrer">{short(u)}</a></td>
-              <td>
-                {amounts.some((a) => a > 0n)
-                  ? amounts.map((a, i) => (a > 0n ? <span key={i} className="chip">{fmtUnits(a, meta[i]?.decimals ?? 18)} {meta[i]?.symbol}</span> : null))
-                  : <span className="muted">took everything back</span>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table></div>
+    <section className="card flush">
+      <div className="card-h">
+        <h2>Who brought what</h2>
+        <span className="pill mono">{list.length}</span>
+      </div>
+      <div className="scroll-x">
+        <table className="tbl" data-testid="contributors">
+          <thead>
+            <tr><th>Wallet</th><th>Brought</th></tr>
+          </thead>
+          <tbody>
+            {rows.map(({ u, amounts }) => (
+              <tr key={u} className="hov">
+                <td>
+                  <a className="who" href={addrUrl(u)} target="_blank" rel="noreferrer">
+                    <Avatar address={u} />
+                    <span className="addr">{short(u)}</span>
+                  </a>
+                </td>
+                <td>
+                  {amounts.some((a) => a > 0n)
+                    ? amounts.map((a, i) =>
+                        a > 0n ? (
+                          <span key={i} className="chip">
+                            {meta[i] && <TokenIcon symbol={meta[i].symbol} address={meta[i].address} size={16} />}
+                            <span className="mono">{fmtUnits(a, meta[i]?.decimals ?? 18)}</span> {meta[i]?.symbol}
+                          </span>
+                        ) : null,
+                      )
+                    : <span className="muted small">took everything back</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

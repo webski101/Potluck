@@ -9,7 +9,7 @@ import { fmtPct, fmtUsd, short, tryParseUnits } from "@/lib/format";
 import { useMontraAssets } from "@/lib/hooks";
 import type { MontraAsset } from "@/lib/montra";
 import { useTx } from "@/lib/tx";
-import { NeedsWallet, TxStatus } from "@/components/ui";
+import { AllocBar, Icon, NeedsWallet, TokenIcon, TokenStack, TxStatus } from "@/components/ui";
 import { WrapHype } from "@/components/WrapHype";
 
 type Row = { asset: MontraAsset; amount: string; weight: string; claim: boolean };
@@ -109,106 +109,155 @@ export default function OpenPage() {
     router.push("/");
   }
 
+  const preview = sorted.map((r, i) => ({ symbol: r.asset.symbol, address: r.asset.address, bps: weights[i] || 0 }));
+
   return (
     <div className="page">
-      <h1>Open a pot</h1>
-      <p className="muted">
-        Write the recipe of the composite&apos;s first share: which tokens, how much of each, and how its shares are split
-        between the legs. Opening costs gas only; you don&apos;t have to bring a dish yourself.
-      </p>
-
-      <section className="card">
-        <div className="row between">
-          <h2>1 · Pick the dishes</h2>
-          <label className="small">
-            <input type="checkbox" checked={showUntrusted} onChange={(e) => setShowUntrusted(e.target.checked)} /> include
-            untrusted (launch) tokens
-          </label>
-        </div>
-        {assets.isLoading && <p className="muted">Loading Montra&apos;s token list…</p>}
-        {assets.isError && <p className="warnbox">Montra&apos;s token list is unavailable.</p>}
-        <div className="token-grid" data-testid="token-picker">
-          {list.map((a) => (
-            <button key={a.address} className={`token ${picked(a) ? "on" : ""}`} disabled={!selectable(a) && !picked(a)} onClick={() => toggle(a)}
-              title={a.trusted ? `${a.name ?? a.symbol} · ${a.address}` : "Untrusted price (pool-priced or unknown)"}>
-              <b>{a.symbol}</b>
-              <span className="small muted">{a.usd != null ? fmtUsd(a.usd) : "no price"}</span>
-              {!a.trusted && <span className="small bad">untrusted</span>}
-              {a.launch && <span className="small">launch</span>}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {sorted.length > 0 && (
-        <section className="card">
-          <div className="row between">
-            <h2>2 · Amounts and split</h2>
-            <label className="small">
-              <input type="checkbox" checked={!manualWeights} onChange={(e) => setManualWeights(!e.target.checked)} /> weights from live prices
-            </label>
-          </div>
-          <div className="scroll-x"><table className="legs" data-testid="open-legs">
-            <thead>
-              <tr><th>Token</th><th>In the first share</th><th>Value</th><th>Weight %</th><th>Value share</th><th>Checks</th></tr>
-            </thead>
-            <tbody>
-              {sorted.map((r, i) => (
-                <tr key={r.asset.address}>
-                  <td>
-                    <b>{r.asset.symbol}</b>
-                    <div className="small muted">{short(r.asset.address)}</div>
-                    {r.asset.launch && (
-                      <label className="small">
-                        <input type="checkbox" checked={r.claim} onChange={(e) => {
-                          setRow(r.asset.address, { claim: e.target.checked });
-                          if (e.target.checked) addReward((r.asset.rewardAsset ?? WHYPE).toLowerCase());
-                        }} /> claim leg (collect its rewards)
-                      </label>
-                    )}
-                  </td>
-                  <td><input value={r.amount} placeholder="0.0" onChange={(e) => setRow(r.asset.address, { amount: e.target.value })} data-testid={`open-amount-${r.asset.symbol}`} /></td>
-                  <td>{fmtUsd(usd[i])}</td>
-                  <td>
-                    <input className="narrow" value={r.weight} onChange={(e) => { setManualWeights(true); setRow(r.asset.address, { weight: e.target.value }); }} data-testid={`open-weight-${r.asset.symbol}`} />
-                  </td>
-                  <td>{fmtPct(fair.legs[i]?.valueBps)}</td>
-                  <td className="small">{fair.legs[i]?.flags.map((f) => <div key={f} className="bad">⚠ {f}</div>)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table></div>
-          <p className="small muted">
-            Sum of weights: <b className={weightSum === 10_000 ? "good" : "bad"}>{(weightSum / 100).toFixed(2)}%</b> ·
-            Recipe value {fmtUsd(fair.totalUsd)} · weights within ±{TOLERANCE_BPS / 100}% of value shares count as fair.
-            Tokens go to the factory in address order, as listed.
-          </p>
-          {sorted.some((r) => r.asset.address === WHYPE.toLowerCase()) && <WrapHype />}
-        </section>
-      )}
-
-      <section className="card">
-        <h2>3 · Name it and set the deadline</h2>
-        <div className="form-grid">
-          <label>Name<input value={name} onChange={(e) => setName(e.target.value)} maxLength={64} data-testid="open-name" /></label>
-          <label>Symbol<input value={symbol} onChange={(e) => setSymbol(e.target.value.toUpperCase())} maxLength={16} data-testid="open-symbol" /></label>
-          <label>Deadline (UTC)<input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} data-testid="open-deadline" /></label>
-        </div>
-        <p className="small muted">
-          ⚠ Names and symbols are not unique on Montra: anyone can make a composite with the same name. People should find
-          your pot by its number and the composite by its address.
+      <div>
+        <div className="crumbs"><span>Create</span></div>
+        <h1 style={{ marginTop: 8 }}>Open a pot</h1>
+        <p className="muted" style={{ marginTop: 8, maxWidth: 640 }}>
+          Write the recipe of the composite&apos;s first share: which tokens, how much of each, and how its shares are split
+          between the legs. Opening costs gas only; you don&apos;t have to bring a dish yourself.
         </p>
-      </section>
+      </div>
 
-      <section className="card">
-        {errors.length > 0 && <ul className="errs">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
-        <NeedsWallet>
-          <button className="btn big" disabled={errors.length > 0 || tx.state.status === "signing" || tx.state.status === "pending"} onClick={submit} data-testid="open-submit">
-            Open the pot
-          </button>
-          <TxStatus s={tx.state} />
-        </NeedsWallet>
-      </section>
+      <div className="opengrid">
+        <div className="col" style={{ gap: 20 }}>
+          <section className="card flush">
+            <div className="card-h">
+              <span className="step"><span className="n">1</span><h2>Pick the dishes</h2></span>
+              <label className="check">
+                <input type="checkbox" checked={showUntrusted} onChange={(e) => setShowUntrusted(e.target.checked)} /> include
+                untrusted (launch) tokens
+              </label>
+            </div>
+            <div className="card-b">
+              {assets.isLoading && <div className="token-grid">{Array.from({ length: 8 }, (_, k) => <div key={k} className="skel" style={{ height: 52 }} />)}</div>}
+              {assets.isError && <p className="warnbox">Montra&apos;s token list is unavailable.</p>}
+              <div className="token-grid" data-testid="token-picker">
+                {list.map((a) => (
+                  <button key={a.address} className={`token ${picked(a) ? "on" : ""}`} disabled={!selectable(a) && !picked(a)} onClick={() => toggle(a)}
+                    title={a.trusted ? `${a.name ?? a.symbol} · ${a.address}` : "Untrusted price (pool-priced or unknown)"}>
+                    <TokenIcon symbol={a.symbol} address={a.address} size={28} />
+                    <span className="t">
+                      <b>{a.symbol}</b>
+                      <span className="p">{a.usd != null ? fmtUsd(a.usd) : "no price"}</span>
+                      {!a.trusted && <span className="tag bad">untrusted</span>}
+                      {a.launch && <span className="tag warn">launch</span>}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {sorted.length > 0 && (
+            <section className="card flush">
+              <div className="card-h">
+                <span className="step"><span className="n">2</span><h2>Amounts and split</h2></span>
+                <label className="check">
+                  <input type="checkbox" checked={!manualWeights} onChange={(e) => setManualWeights(!e.target.checked)} /> weights from live prices
+                </label>
+              </div>
+              <div className="scroll-x">
+                <table className="tbl" data-testid="open-legs">
+                  <thead>
+                    <tr><th>Token</th><th>In the first share</th><th className="r">Value</th><th>Weight %</th><th className="r">Value share</th><th>Check</th></tr>
+                  </thead>
+                  <tbody>
+                    {sorted.map((r, i) => (
+                      <tr key={r.asset.address}>
+                        <td>
+                          <span className="tokname">
+                            <TokenIcon symbol={r.asset.symbol} address={r.asset.address} size={26} />
+                            <span className="col" style={{ gap: 0 }}>
+                              <b>{r.asset.symbol}</b>
+                              <span className="xs dim mono">{short(r.asset.address)}</span>
+                            </span>
+                          </span>
+                          {r.asset.launch && (
+                            <label className="check" style={{ marginTop: 6 }}>
+                              <input type="checkbox" checked={r.claim} onChange={(e) => {
+                                setRow(r.asset.address, { claim: e.target.checked });
+                                if (e.target.checked) addReward((r.asset.rewardAsset ?? WHYPE).toLowerCase());
+                              }} /> claim leg (collect its rewards)
+                            </label>
+                          )}
+                        </td>
+                        <td><input className="num" style={{ width: 150 }} value={r.amount} placeholder="0.0" onChange={(e) => setRow(r.asset.address, { amount: e.target.value })} data-testid={`open-amount-${r.asset.symbol}`} /></td>
+                        <td className="r num">{fmtUsd(usd[i])}</td>
+                        <td>
+                          <input className="narrow num" value={r.weight} onChange={(e) => { setManualWeights(true); setRow(r.asset.address, { weight: e.target.value }); }} data-testid={`open-weight-${r.asset.symbol}`} />
+                        </td>
+                        <td className="r num">{fmtPct(fair.legs[i]?.valueBps)}</td>
+                        <td>{fair.legs[i]?.flags.map((f) => <div key={f} className="flag">{Icon.warn} {f}</div>)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="sumline">
+                <span>Sum of weights <b className={weightSum === 10_000 ? "good" : "bad"}>{(weightSum / 100).toFixed(2)}%</b></span>
+                <span>Recipe value <b>{fmtUsd(fair.totalUsd)}</b></span>
+                <span>Fair within <b>±{TOLERANCE_BPS / 100}%</b> of value share</span>
+                <span>Tokens go to the factory in address order, as listed.</span>
+              </div>
+              {sorted.some((r) => r.asset.address === WHYPE.toLowerCase()) && <div className="card-b" style={{ paddingTop: 0 }}><WrapHype /></div>}
+            </section>
+          )}
+
+          <section className="card flush">
+            <div className="card-h">
+              <span className="step"><span className="n">3</span><h2>Name it and set the deadline</h2></span>
+            </div>
+            <div className="card-b col" style={{ gap: 14 }}>
+              <div className="form-grid">
+                <label>Name<input value={name} onChange={(e) => setName(e.target.value)} maxLength={64} data-testid="open-name" /></label>
+                <label>Symbol<input className="num" value={symbol} onChange={(e) => setSymbol(e.target.value.toUpperCase())} maxLength={16} data-testid="open-symbol" /></label>
+                <label>Deadline (UTC)<input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} data-testid="open-deadline" /></label>
+              </div>
+              <p className="note">
+                Names and symbols are not unique on Montra: anyone can make a composite with the same name. People should
+                find your pot by its number and the composite by its address.
+              </p>
+            </div>
+          </section>
+        </div>
+
+        <aside className="side">
+          <section className="card flush hl">
+            <div className="card-h">
+              <h2>Preview</h2>
+              <span className="pill mono">{sorted.length} / 16 legs</span>
+            </div>
+            <div className="act-body">
+              <div className="row" style={{ flexWrap: "nowrap" }}>
+                {sorted.length ? <TokenStack tokens={preview} size={30} max={4} /> : <span className="tok" style={{ width: 30, height: 30, background: "var(--panel-3)" }} />}
+                <div className="col grow" style={{ gap: 0 }}>
+                  <b style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name || "Untitled pot"}</b>
+                  <span className="xs mono muted">${symbol || "—"}</span>
+                </div>
+              </div>
+              {sorted.length > 0 ? <AllocBar legs={preview} /> : <div className="inset small muted" style={{ textAlign: "center" }}>Pick tokens to build the recipe.</div>}
+              <div className="inset position">
+                <div className="kv"><span className="k">Recipe value</span><span className="v">{fmtUsd(fair.totalUsd)}</span></div>
+                <div className="kv"><span className="k">Weights</span><span className={`v ${weightSum === 10_000 ? "good" : sorted.length ? "bad" : ""}`}>{(weightSum / 100).toFixed(2)}%</span></div>
+                <div className="kv"><span className="k">Fairness</span><span className={`v ${fair.ok ? "good" : sorted.length ? "warn" : ""}`}>{!sorted.length ? "–" : fair.ok ? "fair" : fair.complete ? "check weights" : "unpriced"}</span></div>
+                <div className="kv"><span className="k">Deadline</span><span className="v">{deadline.replace("T", " ")} UTC</span></div>
+              </div>
+              {errors.length > 0 && <ul className="errs">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
+              <NeedsWallet>
+                <button className="btn big block glow" disabled={errors.length > 0 || tx.state.status === "signing" || tx.state.status === "pending"} onClick={submit} data-testid="open-submit">
+                  Open the pot
+                </button>
+                <TxStatus s={tx.state} />
+              </NeedsWallet>
+              <p className="xs dim">Opening costs gas only. No fee, and you can&apos;t change the recipe afterwards.</p>
+            </div>
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }
