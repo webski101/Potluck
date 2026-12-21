@@ -6,9 +6,9 @@
 
 > Everyone brings one token; Potluck cooks them into a new Montra composite and splits its shares by weight. No vault, oracle, admin or keeper: tokens in, one composite out.
 
-**How it uses composites** (682 / 800 chars)
+**How it uses composites** (739 / 800 chars)
 
-> Potluck's cook is a single factory.create: the pooled tokens are passed in exactly as the recipe, so the composite is minted in kind with no swap, price or oracle. Potluck then splits that first share by the stated weights, and each contributor holds a plain ERC-20 slice they can redeem in kind (skipMask past a frozen leg), mint more of, or trade. Once claimed, Potluck holds nothing. open() pre-checks every factory rule (sorted, MIN_UNITS, RewardNotHeld for claim legs), so an opened pot can always cook. It turns composites from solo creations (38 of 41 community composites have no holder but their creator) into ones built by groups. Pot #1: 4 wallets, 4 tokens, 1 composite.
+> Potluck turns a composite into something a group builds together. Each person brings one token they already hold; when every leg is full, one cook transaction passes the pooled tokens straight to Montra's factory.create, minting the composite in kind with no swap, oracle or custodian. The first share is split by each contributor's stated weight, and everyone gets a plain composite slice they can hold, trade, mint more of or redeem in kind. Potluck keeps nothing and has no admin or fee. open() pre-checks every factory rule, so a full pot always cooks. Why it matters: 38 of 41 community composites have no holder but their creator. Pot #1 on mainnet was born with 4 holders: 4 wallets, 4 tokens, 1 composite. Pot #2 is open to anyone.
 
 **Does it use precompiles?** No
 
